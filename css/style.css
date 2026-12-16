@@ -1,0 +1,177 @@
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    background-color: #eff4fa;
+    color: #192941;
+    font-family: Arial, sans-serif;
+    line-height: 1.5;
+}
+
+.page {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 48px 24px;
+}
+
+.page-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 24px;
+}
+
+.page-header img {
+    flex-shrink: 0;
+}
+
+h1,
+h2,
+h3 {
+    margin: 0;
+    line-height: 1.2;
+}
+
+h1 {
+    font-size: 32px;
+}
+
+h2 {
+    font-size: 24px;
+}
+
+h3 {
+    font-size: 19px;
+}
+
+.location-panel,
+.day {
+    padding: 20px;
+    border: 1px solid #d6e0ee;
+    border-radius: 12px;
+    background-color: #fff;
+}
+
+.location-panel {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+    gap: 20px;
+}
+
+label {
+    display: block;
+    margin-bottom: 6px;
+    font-size: 14px;
+    font-weight: bold;
+}
+
+.city-field {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+input,
+select,
+button {
+    min-height: 42px;
+    padding: 8px 12px;
+    border: 1px solid #afc0d5;
+    border-radius: 8px;
+    background-color: #fff;
+    color: inherit;
+    font: inherit;
+}
+
+select {
+    width: 100%;
+}
+
+input {
+    flex: 1 1 120px;
+    min-width: 0;
+}
+
+button {
+    border-color: #285a9d;
+    background-color: #285a9d;
+    color: #fff;
+    cursor: pointer;
+}
+
+:disabled {
+    opacity: 1;
+    color: #52647d;
+    cursor: default;
+}
+
+button:disabled {
+    border-color: #d6e0ee;
+    background-color: #e8eef6;
+}
+
+.forecast {
+    margin-top: 28px;
+}
+
+.forecast-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.forecast-status {
+    margin: 8px 0 16px;
+    color: #52647d;
+}
+
+.forecast-days {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.temperatures {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 24px;
+    margin: 16px 0 0;
+}
+
+dt {
+    color: #52647d;
+    font-size: 14px;
+}
+
+dd {
+    margin: 2px 0 0;
+    font-size: 20px;
+}
+
+@media (max-width: 660px) {
+    .page {
+        padding: 28px 16px;
+    }
+
+    h1 {
+        font-size: 26px;
+    }
+
+    h2 {
+        font-size: 22px;
+    }
+
+    .location-panel,
+    .forecast-days {
+        grid-template-columns: 1fr;
+    }
+
+    .location-panel,
+    .day {
+        padding: 16px;
+    }
+}

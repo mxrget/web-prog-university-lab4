@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Прогноз погоды</title>
+    <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <main class="page">
+        <header class="page-header">
+            <img src="img/favicon.svg" width="40" height="40" alt="">
+            <h1>Прогноз погоды</h1>
+        </header>
+
+        <section class="location-panel" aria-label="Выбор местоположения">
+            <div>
+                <label for="location-select">Местоположение</label>
+                <select id="location-select" disabled>
+                    <option>Текущее местоположение</option>
+                </select>
+            </div>
+
+            <form>
+                <label for="city-input">Добавить город</label>
+                <div class="city-field">
+                    <input id="city-input" type="search" placeholder="Название города" disabled>
+                    <button type="submit" disabled>Добавить</button>
+                </div>
+            </form>
+        </section>
+
+        <section class="forecast" aria-labelledby="forecast-title">
+            <div class="forecast-header">
+                <h2 id="forecast-title">Прогноз на три дня</h2>
+                <button id="refresh-button" type="button" disabled>Обновить</button>
+            </div>
+            <p class="forecast-status" role="status">Прогноз пока не загружен.</p>
+
+            <div class="forecast-days">
+                <article class="day">
+                    <h3>Сегодня</h3>
+                    <dl class="temperatures">
+                        <div>
+                            <dt>Макс.</dt>
+                            <dd>? °C</dd>
+                        </div>
+                        <div>
+                            <dt>Мин.</dt>
+                            <dd>? °C</dd>
+                        </div>
+                    </dl>
+                </article>
+
+                <article class="day">
+                    <h3>Завтра</h3>
+                    <dl class="temperatures">
+                        <div>
+                            <dt>Макс.</dt>
+                            <dd>? °C</dd>
+                        </div>
+                        <div>
+                            <dt>Мин.</dt>
+                            <dd>? °C</dd>
+                        </div>
+                    </dl>
+                </article>
+
+                <article class="day">
+                    <h3>Послезавтра</h3>
+                    <dl class="temperatures">
+                        <div>
+                            <dt>Макс.</dt>
+                            <dd>? °C</dd>
+                        </div>
+                        <div>
+                            <dt>Мин.</dt>
+                            <dd>? °C</dd>
+                        </div>
+                    </dl>
+                </article>
+            </div>
+        </section>
+    </main>
+</body>
+</html>
