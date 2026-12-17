@@ -56,7 +56,7 @@ h3 {
 
 .location-panel {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
     gap: 20px;
 }
 
@@ -127,6 +127,20 @@ button:disabled {
 .forecast-status {
     margin: 8px 0 16px;
     color: #52647d;
+}
+
+.forecast-status.is-error {
+    color: #a12626;
+}
+
+.forecast-source {
+    margin: 12px 0 0;
+    color: #52647d;
+    font-size: 14px;
+}
+
+.forecast-source a {
+    color: #285a9d;
 }
 
 .forecast-days {

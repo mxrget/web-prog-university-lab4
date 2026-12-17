@@ -6,6 +6,7 @@
     <title>Прогноз погоды</title>
     <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
     <link rel="stylesheet" href="css/style.css">
+    <script src="js/weather.js" defer></script>
 </head>
 <body>
     <main class="page">
@@ -22,7 +23,7 @@
                 </select>
             </div>
 
-            <form>
+            <form id="city-form" hidden>
                 <label for="city-input">Добавить город</label>
                 <div class="city-field">
                     <input id="city-input" type="search" placeholder="Название города" disabled>
@@ -38,48 +39,54 @@
             </div>
             <p class="forecast-status" role="status">Прогноз пока не загружен.</p>
 
-            <div class="forecast-days">
-                <article class="day">
-                    <h3>Сегодня</h3>
-                    <dl class="temperatures">
-                        <div>
-                            <dt>Макс.</dt>
-                            <dd>? °C</dd>
-                        </div>
-                        <div>
-                            <dt>Мин.</dt>
-                            <dd>? °C</dd>
-                        </div>
-                    </dl>
-                </article>
+            <div class="forecast-result" hidden>
+                <div class="forecast-days">
+                    <article class="day">
+                        <h3>Сегодня</h3>
+                        <dl class="temperatures">
+                            <div>
+                                <dt>Макс.</dt>
+                                <dd class="temperature-max"></dd>
+                            </div>
+                            <div>
+                                <dt>Мин.</dt>
+                                <dd class="temperature-min"></dd>
+                            </div>
+                        </dl>
+                    </article>
 
-                <article class="day">
-                    <h3>Завтра</h3>
-                    <dl class="temperatures">
-                        <div>
-                            <dt>Макс.</dt>
-                            <dd>? °C</dd>
-                        </div>
-                        <div>
-                            <dt>Мин.</dt>
-                            <dd>? °C</dd>
-                        </div>
-                    </dl>
-                </article>
+                    <article class="day">
+                        <h3>Завтра</h3>
+                        <dl class="temperatures">
+                            <div>
+                                <dt>Макс.</dt>
+                                <dd class="temperature-max"></dd>
+                            </div>
+                            <div>
+                                <dt>Мин.</dt>
+                                <dd class="temperature-min"></dd>
+                            </div>
+                        </dl>
+                    </article>
 
-                <article class="day">
-                    <h3>Послезавтра</h3>
-                    <dl class="temperatures">
-                        <div>
-                            <dt>Макс.</dt>
-                            <dd>? °C</dd>
-                        </div>
-                        <div>
-                            <dt>Мин.</dt>
-                            <dd>? °C</dd>
-                        </div>
-                    </dl>
-                </article>
+                    <article class="day">
+                        <h3>Послезавтра</h3>
+                        <dl class="temperatures">
+                            <div>
+                                <dt>Макс.</dt>
+                                <dd class="temperature-max"></dd>
+                            </div>
+                            <div>
+                                <dt>Мин.</dt>
+                                <dd class="temperature-min"></dd>
+                            </div>
+                        </dl>
+                    </article>
+                </div>
+                <p class="forecast-source">
+                    Источник прогноза — <a href="https://open-meteo.com/">Open-Meteo</a>
+                    (<a href="https://open-meteo.com/en/license">CC BY 4.0</a>).
+                </p>
             </div>
         </section>
     </main>
