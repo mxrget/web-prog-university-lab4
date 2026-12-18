@@ -15,26 +15,24 @@
             <h1>Прогноз погоды</h1>
         </header>
 
-        <section class="location-panel" aria-label="Выбор местоположения">
-            <div>
-                <label for="location-select">Местоположение</label>
-                <select id="location-select" disabled>
-                    <option>Текущее местоположение</option>
-                </select>
-            </div>
-
-            <form id="city-form" hidden>
-                <label for="city-input">Добавить город</label>
+        <section class="forecast" aria-label="Прогноз на три дня">
+            <form id="city-form" class="city-form" hidden>
+                <label for="city-input">Выбрать город</label>
+                <p id="city-context" class="city-context" role="status"></p>
                 <div class="city-field">
-                    <input id="city-input" type="search" placeholder="Название города" disabled>
-                    <button type="submit" disabled>Добавить</button>
+                    <div class="city-search">
+                        <input id="city-input" type="search" placeholder="Название города"
+                               autocomplete="off" aria-describedby="city-message" aria-controls="city-suggestions">
+                        <ul id="city-suggestions" class="city-suggestions" aria-label="Подсказки городов" hidden></ul>
+                    </div>
+                    <button type="submit">Найти</button>
                 </div>
+                <p id="city-message" class="city-message" role="status"></p>
+                <p class="city-source">Данные о городах — <a href="https://www.geonames.org/">GeoNames</a>.</p>
             </form>
-        </section>
 
-        <section class="forecast" aria-labelledby="forecast-title">
-            <div class="forecast-header">
-                <h2 id="forecast-title">Прогноз на три дня</h2>
+            <div class="forecast-header" hidden>
+                <h2 id="forecast-title"></h2>
                 <button id="refresh-button" type="button" disabled>Обновить</button>
             </div>
             <p class="forecast-status" role="status">Прогноз пока не загружен.</p>

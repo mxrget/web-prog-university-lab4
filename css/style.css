@@ -46,7 +46,7 @@ h3 {
     font-size: 19px;
 }
 
-.location-panel,
+.city-form,
 .day {
     padding: 20px;
     border: 1px solid #d6e0ee;
@@ -54,10 +54,8 @@ h3 {
     background-color: #fff;
 }
 
-.location-panel {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-    gap: 20px;
+.city-form {
+    margin-bottom: 24px;
 }
 
 label {
@@ -74,7 +72,6 @@ label {
 }
 
 input,
-select,
 button {
     min-height: 42px;
     padding: 8px 12px;
@@ -85,13 +82,44 @@ button {
     font: inherit;
 }
 
-select {
+.city-search {
+    position: relative;
+    flex: 1 1 120px;
+    min-width: 0;
+}
+
+.city-search input {
     width: 100%;
 }
 
-input {
-    flex: 1 1 120px;
-    min-width: 0;
+.city-suggestions {
+    position: absolute;
+    z-index: 1;
+    top: calc(100% + 4px);
+    right: 0;
+    left: 0;
+    max-height: 220px;
+    overflow-y: auto;
+    margin: 0;
+    padding: 4px;
+    border: 1px solid #afc0d5;
+    border-radius: 8px;
+    background-color: #fff;
+    list-style: none;
+}
+
+.city-suggestions button {
+    width: 100%;
+    border: 0;
+    background-color: #fff;
+    color: inherit;
+    text-align: left;
+    overflow-wrap: anywhere;
+}
+
+.city-suggestions button:hover,
+.city-suggestions button:focus-visible {
+    background-color: #eff4fa;
 }
 
 button {
@@ -124,12 +152,38 @@ button:disabled {
     gap: 10px;
 }
 
+.forecast-header[hidden] {
+    display: none;
+}
+
+.forecast-header h2 {
+    overflow-wrap: anywhere;
+}
+
 .forecast-status {
     margin: 8px 0 16px;
     color: #52647d;
 }
 
-.forecast-status.is-error {
+.city-context,
+.city-message,
+.city-source {
+    margin: 6px 0 0;
+    color: #52647d;
+    font-size: 14px;
+}
+
+.city-context {
+    margin: 0 0 10px;
+}
+
+.forecast-status:empty,
+.city-message:empty {
+    margin: 0;
+}
+
+.forecast-status.is-error,
+.city-message.is-error {
     color: #a12626;
 }
 
@@ -139,7 +193,8 @@ button:disabled {
     font-size: 14px;
 }
 
-.forecast-source a {
+.forecast-source a,
+.city-source a {
     color: #285a9d;
 }
 
@@ -179,12 +234,11 @@ dd {
         font-size: 22px;
     }
 
-    .location-panel,
     .forecast-days {
         grid-template-columns: 1fr;
     }
 
-    .location-panel,
+    .city-form,
     .day {
         padding: 16px;
     }
