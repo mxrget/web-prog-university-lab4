@@ -3,15 +3,47 @@ const cityInput = document.querySelector("#city-input");
 const citySuggestions = document.querySelector("#city-suggestions");
 const cityMessage = document.querySelector("#city-message");
 const cityContext = document.querySelector("#city-context");
+const addCityButton = document.querySelector("#add-city-button");
+const locationPicker = document.querySelector("#location-picker");
+const locationSelect = document.querySelector("#location-select");
+const locationCount = document.querySelector("#location-count");
+const locationMessage = document.querySelector("#location-message");
 const forecastHeader = document.querySelector(".forecast-header");
 const forecastTitle = document.querySelector("#forecast-title");
 const forecastStatus = document.querySelector(".forecast-status");
 const forecastResult = document.querySelector(".forecast-result");
 const dayCards = document.querySelectorAll(".day");
+const locations = [];
 
 let searchTimer;
 let searchRequest;
 let forecastRequest;
+
+function selectLocation(location) {
+    locationSelect.value = location.id;
+    locationMessage.textContent = "";
+    loadForecast(location.latitude, location.longitude, location.name);
+}
+
+function addLocation(location) {
+    const existing = locations.find((item) => item.id === location.id);
+    if (existing) {
+        selectLocation(existing);
+        return false;
+    }
+
+    locations.push(location);
+    const option = document.createElement("option");
+    option.value = location.id;
+    option.textContent = location.name;
+    locationSelect.append(option);
+
+    locationCount.textContent = locations.length;
+    locationPicker.hidden = locations.length < 2;
+    forecastTitle.hidden = !locationPicker.hidden;
+    selectLocation(location);
+    return true;
+}
 
 function formatTemperature(value) {
     if (!Number.isFinite(value)) {
@@ -85,6 +117,12 @@ function clearCitySuggestions() {
     citySuggestions.replaceChildren();
 }
 
+function setCityFormOpen(open) {
+    cityForm.hidden = !open;
+    addCityButton.setAttribute("aria-expanded", String(open));
+    addCityButton.textContent = open ? "Скрыть поиск" : "Добавить город";
+}
+
 function showCitySuggestions(cities) {
     for (const city of cities) {
         const parts = [city.name, city.admin1, city.country].filter(Boolean);
@@ -98,8 +136,17 @@ function showCitySuggestions(cities) {
             cityContext.hidden = true;
             cityInput.value = "";
             clearCitySuggestions();
-            cityInput.focus();
-            loadForecast(city.latitude, city.longitude, label);
+            setCityFormOpen(false);
+            const added = addLocation({
+                id: String(city.id),
+                name: label,
+                latitude: city.latitude,
+                longitude: city.longitude
+            });
+            locationMessage.textContent = added
+                ? `Город «${city.name}» добавлен в список.`
+                : `Город «${city.name}» уже в списке.`;
+            addCityButton.focus();
         });
 
         item.append(button);
@@ -176,7 +223,12 @@ function requestLocation() {
 
     forecastStatus.textContent = "Определяем текущее местоположение…";
     navigator.geolocation.getCurrentPosition(
-        ({ coords }) => loadForecast(coords.latitude, coords.longitude, "Текущее местоположение"),
+        ({ coords }) => addLocation({
+            id: "current",
+            name: "Текущее местоположение",
+            latitude: coords.latitude,
+            longitude: coords.longitude
+        }),
         (error) => {
             const message = error.code === error.PERMISSION_DENIED
                 ? "Доступ к геолокации не предоставлен."
@@ -186,6 +238,20 @@ function requestLocation() {
         { timeout: 10000 }
     );
 }
+
+addCityButton.addEventListener("click", () => {
+    const open = cityForm.hidden;
+    setCityFormOpen(open);
+    if (open) {
+        locationMessage.textContent = "";
+        cityInput.focus();
+    }
+});
+
+locationSelect.addEventListener("change", () => {
+    const location = locations.find((item) => item.id === locationSelect.value);
+    selectLocation(location);
+});
 
 cityInput.addEventListener("input", () => scheduleCitySearch());
 cityInput.addEventListener("focus", () => {

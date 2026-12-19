@@ -16,6 +16,22 @@
         </header>
 
         <section class="forecast" aria-label="Прогноз на три дня">
+            <div class="forecast-header" hidden>
+                <h2 id="forecast-title"></h2>
+                <div id="location-picker" class="location-picker" hidden>
+                    <label for="location-select">
+                        Местоположения <span id="location-count" class="location-count"></span>
+                    </label>
+                    <select id="location-select"></select>
+                </div>
+                <div class="forecast-actions">
+                    <button id="add-city-button" type="button" aria-controls="city-form" aria-expanded="false">
+                        Добавить город
+                    </button>
+                    <button id="refresh-button" type="button" disabled>Обновить</button>
+                </div>
+            </div>
+
             <form id="city-form" class="city-form" hidden>
                 <label for="city-input">Выбрать город</label>
                 <p id="city-context" class="city-context" role="status"></p>
@@ -31,10 +47,7 @@
                 <p class="city-source">Данные о городах — <a href="https://www.geonames.org/">GeoNames</a>.</p>
             </form>
 
-            <div class="forecast-header" hidden>
-                <h2 id="forecast-title"></h2>
-                <button id="refresh-button" type="button" disabled>Обновить</button>
-            </div>
+            <p id="location-message" class="location-message" role="status"></p>
             <p class="forecast-status" role="status">Прогноз пока не загружен.</p>
 
             <div class="forecast-result" hidden>

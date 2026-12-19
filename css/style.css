@@ -55,7 +55,7 @@ h3 {
 }
 
 .city-form {
-    margin-bottom: 24px;
+    margin-top: 12px;
 }
 
 label {
@@ -72,6 +72,7 @@ label {
 }
 
 input,
+select,
 button {
     min-height: 42px;
     padding: 8px 12px;
@@ -147,7 +148,7 @@ button:disabled {
 .forecast-header {
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
+    align-items: flex-end;
     justify-content: space-between;
     gap: 10px;
 }
@@ -157,12 +158,45 @@ button:disabled {
 }
 
 .forecast-header h2 {
+    align-self: center;
     overflow-wrap: anywhere;
+}
+
+.location-picker {
+    flex: 1 1 220px;
+    min-width: 0;
+}
+
+.location-count {
+    display: inline-block;
+    min-width: 24px;
+    margin-left: 4px;
+    padding: 1px 6px;
+    border-radius: 8px;
+    background-color: #e8eef6;
+    text-align: center;
+}
+
+#location-select {
+    width: 100%;
+}
+
+.forecast-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
 }
 
 .forecast-status {
     margin: 8px 0 16px;
     color: #52647d;
+}
+
+.location-message {
+    margin: 8px 0 0;
+    color: #22634b;
+    font-size: 14px;
+    overflow-wrap: anywhere;
 }
 
 .city-context,
@@ -178,6 +212,8 @@ button:disabled {
 }
 
 .forecast-status:empty,
+.location-message:empty,
+.city-context:empty,
 .city-message:empty {
     margin: 0;
 }
