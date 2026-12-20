@@ -26,9 +26,10 @@
                 </div>
                 <div class="forecast-actions">
                     <button id="add-city-button" type="button" aria-controls="city-form" aria-expanded="false">
-                        Добавить город
+                        Добавить место
                     </button>
-                    <button id="refresh-button" type="button" disabled>Обновить</button>
+                    <button id="refresh-button" type="button">Обновить</button>
+                    <button id="remove-location-button" type="button">Удалить</button>
                 </div>
             </div>
 
@@ -44,6 +45,7 @@
                     <button type="submit">Найти</button>
                 </div>
                 <p id="city-message" class="city-message" role="status"></p>
+                <button id="geolocation-button" type="button">Моё местоположение</button>
                 <p class="city-source">Данные о городах — <a href="https://www.geonames.org/">GeoNames</a>.</p>
             </form>
 

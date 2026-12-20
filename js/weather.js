@@ -4,6 +4,7 @@ const citySuggestions = document.querySelector("#city-suggestions");
 const cityMessage = document.querySelector("#city-message");
 const cityContext = document.querySelector("#city-context");
 const addCityButton = document.querySelector("#add-city-button");
+const geolocationButton = document.querySelector("#geolocation-button");
 const locationPicker = document.querySelector("#location-picker");
 const locationSelect = document.querySelector("#location-select");
 const locationCount = document.querySelector("#location-count");
@@ -12,37 +13,132 @@ const forecastHeader = document.querySelector(".forecast-header");
 const forecastTitle = document.querySelector("#forecast-title");
 const forecastStatus = document.querySelector(".forecast-status");
 const forecastResult = document.querySelector(".forecast-result");
+const refreshButton = document.querySelector("#refresh-button");
+const removeLocationButton = document.querySelector("#remove-location-button");
 const dayCards = document.querySelectorAll(".day");
+const storageKey = "weather-locations";
 const locations = [];
+const forecasts = new Map();
 
 let searchTimer;
 let searchRequest;
-let forecastRequest;
+let geolocationAttempt = 0;
+
+function getSelectedLocation() {
+    return locations.find((location) => location.id === locationSelect.value);
+}
+
+function saveLocations() {
+    try {
+        localStorage.setItem(storageKey, JSON.stringify({
+            locations,
+            selectedId: locationSelect.value
+        }));
+    } catch {
+        // При недоступном хранилище список всё равно работает до перезагрузки.
+    }
+}
 
 function selectLocation(location) {
     locationSelect.value = location.id;
     locationMessage.textContent = "";
-    loadForecast(location.latitude, location.longitude, location.name);
+    saveLocations();
+    showForecast(location);
+}
+
+function updateLocationPicker() {
+    locationCount.textContent = locations.length;
+    locationPicker.hidden = locations.length < 2;
+    forecastTitle.hidden = !locationPicker.hidden;
+}
+
+function insertLocation(location, first = false) {
+    const option = document.createElement("option");
+    option.value = location.id;
+    option.textContent = location.name;
+    if (first) {
+        locations.unshift(location);
+        locationSelect.prepend(option);
+    } else {
+        locations.push(location);
+        locationSelect.append(option);
+    }
+
+    updateLocationPicker();
 }
 
 function addLocation(location) {
     const existing = locations.find((item) => item.id === location.id);
-    if (existing) {
-        selectLocation(existing);
-        return false;
+    if (!existing) {
+        insertLocation(location);
+    }
+    selectLocation(existing ?? location);
+    return !existing;
+}
+
+function showEmptyLocations() {
+    forecastHeader.hidden = true;
+    forecastResult.hidden = true;
+    forecastStatus.classList.remove("is-error");
+    showCityForm("Список местоположений пуст.");
+}
+
+function removeSelectedLocation() {
+    const index = locationSelect.selectedIndex;
+    if (index < 0) {
+        return;
     }
 
-    locations.push(location);
-    const option = document.createElement("option");
-    option.value = location.id;
-    option.textContent = location.name;
-    locationSelect.append(option);
+    cancelGeolocationRequest();
+    const [removed] = locations.splice(index, 1);
+    locationSelect.remove(index);
+    forecasts.get(removed.id)?.controller.abort();
+    forecasts.delete(removed.id);
+    updateLocationPicker();
 
-    locationCount.textContent = locations.length;
-    locationPicker.hidden = locations.length < 2;
-    forecastTitle.hidden = !locationPicker.hidden;
-    selectLocation(location);
-    return true;
+    if (locations.length) {
+        selectLocation(locations[0]);
+        (locationPicker.hidden ? addCityButton : locationSelect).focus();
+    } else {
+        saveLocations();
+        showEmptyLocations();
+        cityInput.focus();
+        requestLocation();
+    }
+    locationMessage.textContent = `Из списка удалено «${removed.name}».`;
+}
+
+function restoreLocations() {
+    let saved;
+    try {
+        saved = JSON.parse(localStorage.getItem(storageKey));
+    } catch {
+        return;
+    }
+    if (!Array.isArray(saved?.locations)) {
+        return;
+    }
+    if (saved.locations.length === 0) {
+        showEmptyLocations();
+        return;
+    }
+
+    for (const location of saved.locations) {
+        if (typeof location?.id === "string" && typeof location.name === "string" &&
+            Number.isFinite(location.latitude) && Math.abs(location.latitude) <= 90 &&
+            Number.isFinite(location.longitude) && Math.abs(location.longitude) <= 180 &&
+            !locations.some((item) => item.id === location.id)) {
+            insertLocation(location);
+        }
+    }
+
+    if (!locations.length) {
+        return;
+    }
+
+    const selected = locations.find((location) => location.id === saved.selectedId) ?? locations[0];
+    locationSelect.value = selected.id;
+    refreshForecasts();
 }
 
 function formatTemperature(value) {
@@ -52,58 +148,87 @@ function formatTemperature(value) {
     return `${value.toLocaleString("ru-RU")} °C`;
 }
 
-async function loadForecast(latitude, longitude, locationName) {
-    forecastRequest?.abort();
-    const request = new AbortController();
-    forecastRequest = request;
-
-    forecastTitle.textContent = locationName;
-    forecastHeader.hidden = false;
-    forecastStatus.textContent = "Загружаем прогноз…";
-    forecastStatus.classList.remove("is-error");
-    forecastResult.hidden = true;
-
+async function fetchForecast(location, signal) {
     const params = new URLSearchParams({
-        latitude,
-        longitude,
+        latitude: location.latitude,
+        longitude: location.longitude,
         daily: "temperature_2m_max,temperature_2m_min",
         timezone: "auto",
         forecast_days: 3
     });
+    const response = await fetch(`https://api.open-meteo.com/v1/forecast?${params}`, {
+        cache: "no-store",
+        signal
+    });
+    if (!response.ok) {
+        throw new Error("Ошибка запроса прогноза");
+    }
 
-    try {
-        const response = await fetch(`https://api.open-meteo.com/v1/forecast?${params}`, {
-            signal: request.signal
-        });
-        if (!response.ok) {
-            throw new Error("Ошибка запроса прогноза");
-        }
+    const { daily } = await response.json();
+    const maximums = daily?.temperature_2m_max;
+    const minimums = daily?.temperature_2m_min;
+    if (!Array.isArray(maximums) || maximums.length !== dayCards.length ||
+        !Array.isArray(minimums) || minimums.length !== dayCards.length) {
+        throw new Error("Неполный прогноз");
+    }
+    return daily;
+}
 
-        const { daily } = await response.json();
-        if (request.signal.aborted) {
-            return;
-        }
-        const maximums = daily?.temperature_2m_max;
-        const minimums = daily?.temperature_2m_min;
-        if (!Array.isArray(maximums) || maximums.length !== dayCards.length ||
-            !Array.isArray(minimums) || minimums.length !== dayCards.length) {
-            throw new Error("Неполный прогноз");
-        }
+function requestForecast(location) {
+    forecasts.get(location.id)?.controller.abort();
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 15000);
+    const promise = fetchForecast(location, controller.signal)
+        .catch(() => null)
+        .finally(() => clearTimeout(timer));
+    const request = { controller, promise };
+    forecasts.set(location.id, request);
+    return request;
+}
 
-        dayCards.forEach((card, index) => {
-            card.querySelector(".temperature-max").textContent = formatTemperature(maximums[index]);
-            card.querySelector(".temperature-min").textContent = formatTemperature(minimums[index]);
-        });
+async function showForecast(location) {
+    forecastTitle.textContent = location.name;
+    forecastHeader.hidden = false;
+    removeLocationButton.setAttribute("aria-label", `Удалить «${location.name}»`);
+    forecastStatus.textContent = "Загружаем прогноз…";
+    forecastStatus.classList.remove("is-error");
+    forecastResult.hidden = true;
 
-        forecastResult.hidden = false;
-        forecastStatus.textContent = "Прогноз загружен.";
-    } catch {
-        if (request.signal.aborted) {
-            return;
-        }
+    const request = forecasts.get(location.id) ?? requestForecast(location);
+    const daily = await request.promise;
+    if (locationSelect.value !== location.id || forecasts.get(location.id) !== request) {
+        return;
+    }
+    if (!daily) {
         forecastStatus.textContent = "Не удалось загрузить прогноз погоды.";
         forecastStatus.classList.add("is-error");
+        return;
     }
+
+    dayCards.forEach((card, index) => {
+        card.querySelector(".temperature-max").textContent = formatTemperature(daily.temperature_2m_max[index]);
+        card.querySelector(".temperature-min").textContent = formatTemperature(daily.temperature_2m_min[index]);
+    });
+    forecastResult.hidden = false;
+    forecastStatus.textContent = "Прогноз загружен.";
+}
+
+async function refreshForecasts() {
+    refreshButton.disabled = true;
+    refreshButton.textContent = "Обновляем…";
+    const requestedLocations = [...locations];
+    const requests = requestedLocations.map(requestForecast);
+    showForecast(getSelectedLocation());
+    const results = await Promise.all(requests.map((request) => request.promise));
+    const failed = results.some((daily, index) =>
+        daily === null && forecasts.get(requestedLocations[index].id) === requests[index]
+    );
+    if (failed && !forecastResult.hidden) {
+        forecastStatus.textContent = "Часть прогнозов не обновилась.";
+        forecastStatus.classList.add("is-error");
+    }
+    refreshButton.disabled = false;
+    refreshButton.textContent = "Обновить";
 }
 
 function setCityMessage(message, isError = false) {
@@ -120,7 +245,20 @@ function clearCitySuggestions() {
 function setCityFormOpen(open) {
     cityForm.hidden = !open;
     addCityButton.setAttribute("aria-expanded", String(open));
-    addCityButton.textContent = open ? "Скрыть поиск" : "Добавить город";
+    addCityButton.textContent = open ? "Скрыть поиск" : "Добавить место";
+    if (!open) {
+        cancelGeolocationRequest();
+    }
+}
+
+function closeCitySearch() {
+    clearTimeout(searchTimer);
+    searchRequest?.abort();
+    cityInput.value = "";
+    clearCitySuggestions();
+    setCityMessage("");
+    cityContext.hidden = true;
+    setCityFormOpen(false);
 }
 
 function showCitySuggestions(cities) {
@@ -133,10 +271,7 @@ function showCitySuggestions(cities) {
         button.textContent = label;
 
         button.addEventListener("click", () => {
-            cityContext.hidden = true;
-            cityInput.value = "";
-            clearCitySuggestions();
-            setCityFormOpen(false);
+            closeCitySearch();
             const added = addLocation({
                 id: String(city.id),
                 name: label,
@@ -209,31 +344,100 @@ function scheduleCitySearch(submitted = false) {
     searchTimer = setTimeout(() => searchCities(name, request.signal), submitted ? 0 : 300);
 }
 
-function showCityForm(message) {
-    cityForm.hidden = false;
+function setCityContext(message) {
+    cityContext.hidden = false;
     cityContext.textContent = message;
+}
+
+function showCityForm(message) {
+    setCityFormOpen(true);
+    setCityContext(message);
     forecastStatus.textContent = "";
 }
 
-function requestLocation() {
+function cancelGeolocationRequest() {
+    if (geolocationButton.disabled) {
+        geolocationAttempt++;
+        geolocationButton.disabled = false;
+        cityContext.hidden = true;
+    }
+}
+
+function useCurrentLocation(coords, manual) {
+    const selected = getSelectedLocation();
+    const existing = locations.find((location) => location.id === "current");
+    if (existing && !manual && existing.latitude === coords.latitude && existing.longitude === coords.longitude) {
+        return false;
+    }
+
+    const current = existing ?? {
+        id: "current",
+        name: "Текущее местоположение"
+    };
+    current.latitude = coords.latitude;
+    current.longitude = coords.longitude;
+    if (!existing) {
+        insertLocation(current, true);
+    }
+    requestForecast(current);
+
+    if (manual || !selected || selected === current) {
+        selectLocation(current);
+    } else {
+        locationSelect.value = selected.id;
+        saveLocations();
+    }
+    return !existing;
+}
+
+function requestLocation(manual = false) {
+    const showError = (message) => {
+        if (manual) {
+            setCityContext(message);
+        } else if (!locations.length) {
+            showCityForm(message);
+        }
+    };
     if (!navigator.geolocation || !window.isSecureContext) {
-        showCityForm("Геолокация недоступна.");
+        showError("Геолокация недоступна.");
         return;
     }
 
-    forecastStatus.textContent = "Определяем текущее местоположение…";
+    const attempt = ++geolocationAttempt;
+    geolocationButton.disabled = true;
+    const loadingMessage = "Определяем текущее местоположение…";
+    if (manual || (!locations.length && !cityForm.hidden)) {
+        setCityContext(loadingMessage);
+    } else if (!locations.length) {
+        forecastStatus.textContent = loadingMessage;
+    }
     navigator.geolocation.getCurrentPosition(
-        ({ coords }) => addLocation({
-            id: "current",
-            name: "Текущее местоположение",
-            latitude: coords.latitude,
-            longitude: coords.longitude
-        }),
+        ({ coords }) => {
+            if (attempt !== geolocationAttempt) {
+                return;
+            }
+            geolocationButton.disabled = false;
+            const closeSearch = manual || (!locations.length && !cityForm.hidden);
+            const added = useCurrentLocation(coords, manual);
+            if (closeSearch) {
+                closeCitySearch();
+                addCityButton.focus();
+            }
+            if (manual) {
+                locationMessage.textContent = added
+                    ? "Текущее местоположение добавлено в список."
+                    : "Координаты текущего местоположения обновлены.";
+            }
+        },
         (error) => {
+            if (attempt !== geolocationAttempt) {
+                return;
+            }
+            geolocationButton.disabled = false;
             const message = error.code === error.PERMISSION_DENIED
-                ? "Доступ к геолокации не предоставлен."
+                ? "Доступ к геолокации не предоставлен. Проверьте разрешение в настройках сайта."
                 : "Не удалось определить местоположение.";
-            showCityForm(message);
+            showError(message);
         },
         { timeout: 10000 }
     );
@@ -248,10 +452,10 @@ addCityButton.addEventListener("click", () => {
     }
 });
 
-locationSelect.addEventListener("change", () => {
-    const location = locations.find((item) => item.id === locationSelect.value);
-    selectLocation(location);
-});
+locationSelect.addEventListener("change", () => selectLocation(getSelectedLocation()));
+refreshButton.addEventListener("click", refreshForecasts);
+removeLocationButton.addEventListener("click", removeSelectedLocation);
+geolocationButton.addEventListener("click", () => requestLocation(true));
 
 cityInput.addEventListener("input", () => scheduleCitySearch());
 cityInput.addEventListener("focus", () => {
@@ -302,4 +506,5 @@ cityForm.addEventListener("keydown", (event) => {
     }
 });
 
+restoreLocations();
 requestLocation();

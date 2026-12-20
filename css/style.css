@@ -141,6 +141,16 @@ button:disabled {
     background-color: #e8eef6;
 }
 
+#geolocation-button {
+    margin-top: 8px;
+}
+
+#geolocation-button:not(:disabled) {
+    border-color: #afc0d5;
+    background-color: #e8eef6;
+    color: #285a9d;
+}
+
 .forecast {
     margin-top: 28px;
 }
@@ -185,6 +195,16 @@ button:disabled {
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
+}
+
+#remove-location-button {
+    border-color: #d8a6a6;
+    background-color: #fff;
+    color: #a12626;
+}
+
+#remove-location-button:hover {
+    background-color: #fceeee;
 }
 
 .forecast-status {
